@@ -1,8 +1,8 @@
 # 01 – Trạng thái Dự án & Nhật ký Quyết định (Project Status)
 
-> **Cập nhật lần cuối:** 2026-12-29  
-> **Phase hiện tại:** Phase 0 – Foundation & Governance (Đang hoàn tất bước khởi tạo nền tảng)  
-> **Release mục tiêu tiếp theo:** Release 1 – Core Banking MVP (chưa bắt đầu thiết kế chi tiết/code)
+> **Cập nhật lần cuối:** 2026-12-31  
+> **Phase hiện tại:** Phase 2 – Release 1 MVP (Đang triển khai Slice 0 – Walking Skeleton)  
+> **Release mục tiêu tiếp theo:** Release 1 – Core Banking MVP
 
 ---
 
@@ -11,9 +11,9 @@
 | Phase | Nội dung chính | Trạng thái |
 |---|---|---|
 | Initial Review | Phân tích Master Prompt, review kỹ thuật độc lập bởi Codex, tổng hợp rủi ro & câu hỏi PO | **Hoàn thành** |
-| **Phase 0 – Foundation** | Khởi tạo Git, tạo 7 file nền tảng (`AGENTS.md`, `README.md`, `.gitignore`, `.editorconfig`, `docs/00..02`), xác minh nạp `AGENTS.md`, rà soát môi trường máy cục bộ | **Đang hoàn tất** |
-| Phase 1 – System Design | Nghiên cứu sâu & phê duyệt `02-bap-principles.md`, viết ADR-001..004, thiết kế ERD, API Contract, chốt Compatibility Matrix, đề xuất Custom BAP Skills | Chưa bắt đầu (chờ duyệt) |
-| Phase 2 – Release 1 MVP | Triển khai 6 module & 2 Portal theo Vertical Slices (Slice 0 → Slice 4) | Chưa bắt đầu |
+| **Phase 0 – Foundation** | Khởi tạo Git, tạo 7 file nền tảng, xác minh `AGENTS.md`, push commit `bfe0d31` lên GitHub | **Hoàn thành** |
+| **Phase 1 – System Design** | Hoàn thiện `ADR-001`..`ADR-004`, `03-database-erd.md`, `04-api-contract.md`, Compatibility Matrix + Review độc lập bởi Codex + PO chốt 4 quyết định cuối | **Hoàn thành** |
+| **Phase 2 – Release 1 MVP** | Triển khai 6 module & 2 Portal theo Vertical Slices (đang chạy Slice 0 – Walking Skeleton) | **Đang thực hiện** |
 | Phase 3 – Release 2 | Banking Depth (Maker–Checker, Savings, Teller/Manager) | Chưa bắt đầu |
 | Phase 4 – Release 3 | Enterprise Banking (Loan, Reporting, Auditor) | Chưa bắt đầu |
 
@@ -42,15 +42,13 @@ Các mục dưới đây đã chuyển từ trạng thái **OPEN** sang **DECIDE
 
 ---
 
-## 3. Các hạng mục OPEN còn lại (cần chốt ở Phase 1 – System Design)
+## 3. Các quyết định bổ sung đã chốt khi nghiệm thu Phase 1 (2026-12-31)
 
-1. **Nội dung chính thức 10 nguyên lý BAP** (hiện mới ở bản dự thảo `docs/02-bap-principles.md`).
-2. **Chart of Accounts chi tiết** (mã tài khoản sổ cái, quy ước normal balance cho `SIMULATED_CASH`, `CUSTOMER_DEPOSIT_LIABILITY`, mở rộng R2/R3).
-3. **ERD & Database Schema chi tiết** cho 6 module R1 (cột thời gian `DATETIME(6)` UTC, chuẩn hóa kiểu khóa chính, cấu trúc bảng Idempotency & Audit).
-4. **Chiến lược Deadlock Retry & Ambiguous Commit chi tiết** (isolation level MySQL, số lần retry, backoff/jitter, HTTP status khi hết deadline mà chưa rõ trạng thái commit).
-5. **Ma trận phân quyền (RBAC Matrix) chi tiết** theo từng endpoint và tài nguyên cho `CUSTOMER` và `ADMIN`.
-6. **API Contract v1** (URL design, DTO, Problem Details, OpenAPI → TypeScript codegen pipeline).
-7. **Compatibility Matrix phiên bản thực tế** (đặc biệt kiểm chứng tương thích với phiên bản MySQL cục bộ trước khi khởi tạo `backend/` và `frontend/`).
+1. **MySQL 9.2.0 (`1A`):** Giữ nguyên MySQL Community Server `9.2.0` đang chạy sẵn cổng `3306` trên máy cục bộ và kiểm chứng thực nghiệm Flyway + Hibernate `validate` + Integration Tests trên `bap_test` trong Slice 0.
+2. **Quyền `ADMIN` xem giao dịch (`2 Có`):** Cho phép `ADMIN` xem `GET /api/v1/transactions` và `GET /api/v1/transactions/{id}` trong Backoffice Portal R1.
+3. **Chống lộ ID / IDOR Detail (`3A`):** Trả `404 Not Found` cho truy vấn chi tiết tài khoản/giao dịch thuộc khách hàng khác; giữ `403 Forbidden` + Audit `ACCESS_DENIED_403` cho sai role hoặc cố chuyển tiền từ tài khoản người khác.
+4. **Hoàn tác tài khoản bị khóa (`4A`):** Từ chối hoàn tác (`ACCOUNT_FROZEN`) nếu tài khoản liên quan đang `FROZEN` (Admin phải mở khóa trước).
+5. **Quy ước chú thích code (PO yêu cầu 2026-12-31):** Luôn viết chú thích tiếng Anh rõ ràng ngay trong code (giải thích *vì sao* viết từng đoạn quan trọng) và ghi bài giải thích tiếng Việt vào `docs/bap-learning-notes.md`.
 
 ---
 
@@ -80,4 +78,6 @@ Các mục dưới đây đã chuyển từ trạng thái **OPEN** sang **DECIDE
 
 | Ngày | Phạm vi được phê duyệt | Người phê duyệt | Trạng thái thực hiện |
 |---|---|---|---|
-| 2026-12-29 | `APPROVED: Phase 0` – Khởi tạo Git tại `D:\BAP` và tạo đúng 7 file nền tảng Phase 0 (`AGENTS.md`, `README.md`, `.gitignore`, `.editorconfig`, `docs/00-project-vision.md`, `docs/01-project-status.md`, `docs/02-bap-principles.md`) + kiểm chứng `AGENTS.md` | Hồ Minh Triết | Đã thực hiện (chưa commit) |
+| 2026-12-29 | `APPROVED: Phase 0` – Khởi tạo Git tại `D:\BAP`, tạo 7 file nền tảng, tinh chỉnh `AGENTS.md`, commit & push lên `origin/main` (`bfe0d31`) | Hồ Minh Triết | Hoàn thành |
+| 2026-12-31 | `APPROVED: Task 1A + 1B` – Tạo `ADR-001`..`ADR-004`, `docs/03-database-erd.md`, `docs/04-api-contract.md`, review bởi `codex_ask` và cập nhật `docs/bap-learning-notes.md` | Hồ Minh Triết | Hoàn thành |
+| 2026-12-31 | `APPROVED: Phase 1 Commit/Push + Task 2 (Slice 0)` – Chốt `1A, 2 Có, 3A, 4A`, commit & push Phase 1, cấu hình JDK 21 và khởi tạo Walking Skeleton `backend/` + `frontend/` kết nối MySQL 9.2.0 | Hồ Minh Triết | Đang thực hiện |

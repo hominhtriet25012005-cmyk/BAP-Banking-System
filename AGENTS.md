@@ -39,7 +39,7 @@ Only the **Project Owner** may approve:
 ---
 
 ## 4. Language & Repository Conventions
-- **Source Code (Java, TypeScript, SQL, tests, identifiers, comments):** English.
+- **Source Code (Java, TypeScript, SQL, tests, identifiers, comments):** English. Include clear, concise inline English comments explaining *why* non-obvious business/architectural code blocks exist (Project Owner learning requirement).
 - **Documentation (`README.md`, `docs/**`, ADRs):** Vietnamese.
 - **User Interface (Customer Portal & Backoffice Portal):** Vietnamese.
 - **Custom BAP Skills (`.agents/skills/`):** English, concise, created **only** after business & architecture analysis is approved. Never install or overwrite skills without approval.
@@ -84,7 +84,7 @@ Only the **Project Owner** may approve:
   - Accounting model: `DEBIT SIMULATED_CASH` / `CREDIT CUSTOMER_DEPOSIT_LIABILITY` (no finite cap pool in R1).
 - **Reversal (R1):**
   - Implemented in **Backend (Domain/Service) + Integration Tests** in R1 (UI deferred to R2).
-  - Single full reversal per original transaction only; reject if recipient account lacks sufficient balance (no negative customer balances in MVP).
+  - Single full reversal per original transaction only; reject if recipient account lacks sufficient balance (no negative customer balances in MVP) or if an involved account is `FROZEN`.
 - **Transaction Integrity & Concurrency:**
   - Synchronous single Local DB Transaction across `Account`, `Transaction`, `Ledger`, and mandatory `Audit` via Public Facades (no async events splitting core debit/credit/ledger/audit writes).
   - **Pessimistic Locking** ordered strictly as **`Account → Ledger`** in **ascending `account_id` order** (point lookups).
@@ -96,7 +96,8 @@ Only the **Project Owner** may approve:
   - Idempotency record retention: **24 hours** (exact start timestamp and expired-key cleanup/reuse semantics to be finalized in ADR-003).
 - **Auth & Audit (R1):**
   - Default `ADMIN` via safe seed/migration; `CUSTOMER` self-registers via Customer Portal.
-  - `ADMIN` R1 scope: list customers/accounts, simulated deposit, lock/unlock account, view Ledger & Audit Log.
+  - `ADMIN` R1 scope: list customers/accounts/transactions, simulated deposit, lock/unlock account, view Ledger & Audit Log.
+  - IDOR protection R1: Customer detail lookups (`GET /accounts/{id}`, `GET /transactions/{id}`) outside caller ownership return `404 Not Found` (anti-enumeration); role mismatches and unauthorized transfer attempts return `403 Forbidden` with `ACCESS_DENIED_403` audit.
   - JWT R1: Short-lived stateless Access Token only (Refresh Token & blacklist deferred to R2).
   - Audit R1: Synchronous in-TX audit for successful financial transactions (Deposit, Transfer, Reversal); operational/security audit for failed login, `403` unauthorized access, and Admin actions (lock/unlock account).
 
