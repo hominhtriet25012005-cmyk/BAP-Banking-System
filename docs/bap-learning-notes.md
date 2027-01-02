@@ -1,9 +1,9 @@
 # Giáo trình Tự học Nghiệp vụ Ngân hàng & Đọc hiểu Code BAP Bank
 
 > **Chủ sở hữu:** Hồ Minh Triết  
-> **Phiên bản chia nhỏ theo từng Task tự học (Khuyên đọc!):** Xem mục lục & sơ đồ quy trình ngân hàng đầy đủ tại **[docs/study/00-study-roadmap.md](./study/00-study-roadmap.md)** (gồm `Task 1` → `Task 5`, mỗi file là 1 chủ đề ngắn kèm sơ đồ ngân hàng trực quan). File dưới đây là bản tổng hợp liền mạch 1 trang.  
+> **Phiên bản chia nhỏ theo từng Task tự học (Khuyên đọc!):** Xem mục lục & sơ đồ quy trình ngân hàng đầy đủ tại **[docs/study/00-study-roadmap.md](./study/00-study-roadmap.md)** (gồm đủ **Task 1 → Task 7**, mỗi file là 1 chủ đề ngắn kèm sơ đồ ngân hàng trực quan). File dưới đây là bản tổng hợp liền mạch 1 trang.  
 > **Mẹo xem đẹp:** Mở file trong VS Code rồi bấm **`Ctrl + Shift + V`** để xem định dạng bảng, code và sơ đồ Mermaid trực quan!  
-> **Cập nhật lần cuối:** 2027-01-02 *(Bao phủ trọn vẹn: Nền tảng, Phase 0–1, Slice 0, Slice 1 & Slice 2 — đủ cả 6 module Release 1)*
+> **Cập nhật lần cuối:** 2027-01-02 *(Bao phủ trọn vẹn **Release 1 MVP**: Phase 0–1 và Slice 0 → Slice 4 — chi tiết Slice 3 xem tại [task-06-transfer-and-reversal.md](./study/task-06-transfer-and-reversal.md), chi tiết Slice 4 & Postman xem tại [task-07-history-and-portals.md](./study/task-07-history-and-portals.md))*
 
 ---
 

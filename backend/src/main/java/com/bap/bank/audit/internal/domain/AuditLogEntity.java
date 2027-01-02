@@ -76,4 +76,44 @@ public class AuditLogEntity {
         metadata = command.metadata();
         occurredAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
     }
+
+    public Long getId() {
+        return id;
+    }
+
+    public Long getActorUserId() {
+        return actorUserId;
+    }
+
+    public String getActorRole() {
+        return actorRole;
+    }
+
+    public String getAction() {
+        return action;
+    }
+
+    public String getTargetType() {
+        return targetType;
+    }
+
+    public String getTargetId() {
+        return targetId;
+    }
+
+    public AuditOutcome getOutcome() {
+        return outcome;
+    }
+
+    public String getRequestIp() {
+        return requestIp;
+    }
+
+    public Map<String, Object> getMetadata() {
+        return metadata;
+    }
+
+    public Instant getOccurredAt() {
+        return occurredAt;
+    }
 }

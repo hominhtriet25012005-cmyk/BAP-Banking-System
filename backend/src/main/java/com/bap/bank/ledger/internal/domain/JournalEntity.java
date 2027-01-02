@@ -11,6 +11,7 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import org.hibernate.annotations.Immutable;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -46,8 +47,21 @@ public class JournalEntity {
     }
 
     public JournalEntity(Long businessTxId, JournalType journalType, String description, Instant postedAt) {
+        this(businessTxId, journalType, null, description, postedAt);
+    }
+
+    // Gắn chứng từ gốc khi tạo chứng từ đảo để cơ sở dữ liệu bảo đảm mỗi chứng từ chỉ được đảo một lần.
+    public static JournalEntity reversal(Long businessTxId, Long originalJournalId, String description,
+            Instant postedAt) {
+        return new JournalEntity(businessTxId, JournalType.REVERSAL, Objects.requireNonNull(originalJournalId),
+                description, postedAt);
+    }
+
+    private JournalEntity(Long businessTxId, JournalType journalType, Long reversalOfJournalId, String description,
+            Instant postedAt) {
         this.businessTxId = businessTxId;
         this.journalType = journalType;
+        this.reversalOfJournalId = reversalOfJournalId;
         this.description = description;
         this.postedAt = postedAt;
     }
@@ -68,5 +82,25 @@ public class JournalEntity {
 
     public Long getId() {
         return id;
+    }
+
+    public Long getBusinessTxId() {
+        return businessTxId;
+    }
+
+    public Long getReversalOfJournalId() {
+        return reversalOfJournalId;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public Instant getPostedAt() {
+        return postedAt;
+    }
+
+    public JournalType getJournalType() {
+        return journalType;
     }
 }

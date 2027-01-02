@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Locale;
 import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -28,10 +29,35 @@ public class IdempotencyKeyValidator {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
+    public String canonicalizeAccountNumber(String raw) {
+        String accountNumber = raw == null ? "" : raw.strip();
+        if (accountNumber.isBlank()) {
+            throw new BapDomainException(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+                    "Target account number is required.");
+        }
+        return accountNumber.toUpperCase(Locale.ROOT);
+    }
+
     public String hashDeposit(Long targetAccountId, BigDecimal amount, String description) {
         // Đặt mô tả ở cuối để ký tự xuống dòng trong mô tả không làm nhập nhằng ranh giới hai trường số.
         String canonical = "DEPOSIT\n" + targetAccountId + "\n" + amount.toPlainString() + "\n"
                 + (description == null ? "" : description);
+        return hash(canonical);
+    }
+
+    public String hashTransfer(Long sourceAccountId, String canonicalTargetAccountNumber, BigDecimal amount,
+            String normalizedDescription) {
+        // Ghi độ dài số tài khoản để ký tự phân cách trong đầu vào không làm nhập nhằng các trường.
+        return hash("TRANSFER\n" + sourceAccountId + "\n" + canonicalTargetAccountNumber.length() + ":"
+                + canonicalTargetAccountNumber + "\n" + amount.toPlainString() + "\n"
+                + (normalizedDescription == null ? "" : normalizedDescription));
+    }
+
+    public String hashReversal(Long originalTransactionId, String normalizedReason) {
+        return hash("REVERSAL\n" + originalTransactionId + "\n" + normalizedReason);
+    }
+
+    private String hash(String canonical) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(canonical.getBytes(StandardCharsets.UTF_8));
             return HexFormat.of().formatHex(digest);

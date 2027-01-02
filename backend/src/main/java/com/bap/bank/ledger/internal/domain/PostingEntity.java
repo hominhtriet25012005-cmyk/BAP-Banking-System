@@ -61,6 +61,10 @@ public class PostingEntity {
         this.createdAt = createdAt;
     }
 
+    public Long getLedgerAccountId() {
+        return ledgerAccountId;
+    }
+
     public PostingSide getSide() {
         return side;
     }

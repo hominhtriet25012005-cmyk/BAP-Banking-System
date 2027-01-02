@@ -1,7 +1,7 @@
 # Lộ trình Tự học Nghiệp vụ Ngân hàng & Code BAP Bank (Study Roadmap)
 
 > **Chủ sở hữu:** Hồ Minh Triết  
-> **Cách dùng:** Đọc lần lượt từ **Task 1 → Task 5** (mỗi bài chỉ mất 10–15 phút). Mở file trong **VS Code** rồi bấm **`Ctrl + Shift + V`** để xem đẹp toàn bộ **sơ đồ quy trình ngân hàng** và bảng so sánh!  
+> **Cách dùng:** Đọc lần lượt từ **Task 1 → Task 7** (mỗi bài chỉ mất 10–15 phút). Mở file trong **VS Code** rồi bấm **`Ctrl + Shift + V`** để xem đẹp toàn bộ **sơ đồ quy trình ngân hàng** và bảng so sánh!  
 > *(Nếu VS Code chưa hiển thị hình vẽ Mermaid trong Preview, cài thêm extension miễn phí **Markdown Preview Mermaid Support** hoặc xem trực tiếp trên GitHub — GitHub tự vẽ sẵn Mermaid 100%!)*
 
 ---
@@ -51,8 +51,8 @@ flowchart TD
 | **Task 3** | `[ ]` | [task-03-auth-jwt-rbac-audit.md](./task-03-auth-jwt-rbac-audit.md) | **Quy trình An ninh Ngân hàng:** Sơ đồ Đăng ký, Đăng nhập JWT, Phân quyền RBAC, chống IDOR & Camera Kiểm toán `Audit Log` (kèm đọc code thật). | Slice 1 |
 | **Task 4** | `[ ]` | [task-04-ledger-account-deposit.md](./task-04-ledger-account-deposit.md) | **Quy trình Tài khoản, Sổ cái kép & Nạp tiền mô phỏng:** Sơ đồ mở tài khoản, vòng đời `ACTIVE/FROZEN`, hạch toán Nợ/Có, Đối soát & 3 lớp khóa bất biến. | Slice 2 |
 | **Task 5** | `[ ]` | [task-05-concurrency-locking-idempotency.md](./task-05-concurrency-locking-idempotency.md) | **Quy trình Giao dịch An toàn & Thực hành MySQL:** Sơ đồ chống bấm đúp `Idempotency-Key`, khóa bi quan chống Deadlock, Retry ngoài TX, 7 bài thực hành MySQL Workbench & 12 câu phỏng vấn. | Slice 2 → Slice 3 |
-| **Task 6** | *(Sắp có)* | `task-06-transfer-and-reversal.md` | **Quy trình Chuyển tiền nội bộ VND & Hoàn tác (`Reversal`)** *(sẽ tạo ngay khi code Slice 3)*. | Slice 3 |
-| **Task 7** | *(Sắp có)* | `task-07-history-and-portals.md` | **Lịch sử giao dịch, Xem Sổ cái/Audit trên Backoffice & Nghiệm thu MVP** *(sẽ tạo ở Slice 4)*. | Slice 4 |
+| **Task 6** | `[ ]` | [task-06-transfer-and-reversal.md](./task-06-transfer-and-reversal.md) | **Quy trình Chuyển tiền nội bộ VND & Hoàn tác (`Reversal`):** Sơ đồ chuyển tiền Scalar Lookup → khóa ID tăng dần chống Deadlock, sơ đồ Hoàn tác `DEPOSIT`/`TRANSFER`, rollback khi lỗi Audit & 3 câu hỏi phỏng vấn đinh. | Slice 3 |
+| **Task 7** | `[ ]` | [task-07-history-and-portals.md](./task-07-history-and-portals.md) | **Lịch sử giao dịch, Xem Sổ cái kép/Đối soát & Audit Log trên 2 Portal, Postman Collection & Bảo vệ Release 1 MVP.** | Slice 4 |
 
 ---
 

@@ -3,6 +3,8 @@ package com.bap.bank.ledger;
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.Map;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Cung cấp nghiệp vụ ghi sổ và đọc số dư qua hợp đồng độc lập với bảng sổ cái. */
 public interface LedgerFacade {
@@ -17,6 +19,12 @@ public interface LedgerFacade {
 
     // Ghi bút toán và cập nhật số dư trong giao dịch nghiệp vụ của bên gọi.
     DepositPostingResult postDeposit(PostDepositCommand command);
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    TransferPostingResult postTransfer(PostTransferCommand command);
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    ReversalPostingResult postReversal(PostReversalCommand command);
 
     ReconciliationReport reconcileAllBalances();
 }

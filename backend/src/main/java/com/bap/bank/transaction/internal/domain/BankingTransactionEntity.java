@@ -67,15 +67,37 @@ public class BankingTransactionEntity {
 
     public static BankingTransactionEntity deposit(Long targetAccountId, BigDecimal amount, String description,
             Long adminUserId, Instant createdAt) {
+        return completed(TransactionType.DEPOSIT, null, targetAccountId, amount, description, adminUserId,
+                null, createdAt);
+    }
+
+    public static BankingTransactionEntity transfer(Long sourceAccountId, Long targetAccountId, BigDecimal amount,
+            String description, Long initiatedByUserId, Instant createdAt) {
+        return completed(TransactionType.TRANSFER, sourceAccountId, targetAccountId, amount, description,
+                initiatedByUserId, null, createdAt);
+    }
+
+    public static BankingTransactionEntity reversal(Long sourceAccountId, Long targetAccountId, BigDecimal amount,
+            String description, Long initiatedByUserId, Long reversedTransactionId, Instant createdAt) {
+        return completed(TransactionType.REVERSAL, sourceAccountId, targetAccountId, amount, description,
+                initiatedByUserId, reversedTransactionId, createdAt);
+    }
+
+    // Mọi giao dịch tài chính chỉ được lưu ở trạng thái hoàn tất và dùng VND.
+    private static BankingTransactionEntity completed(TransactionType type, Long sourceAccountId, Long targetAccountId,
+            BigDecimal amount, String description, Long initiatedByUserId, Long reversedTransactionId,
+            Instant createdAt) {
         BankingTransactionEntity transaction = new BankingTransactionEntity();
         transaction.referenceCode = UUID.randomUUID().toString();
-        transaction.type = TransactionType.DEPOSIT;
+        transaction.type = type;
+        transaction.sourceAccountId = sourceAccountId;
         transaction.targetAccountId = targetAccountId;
         transaction.amount = amount;
         transaction.currency = "VND";
         transaction.status = TransactionStatus.COMPLETED;
         transaction.description = description;
-        transaction.initiatedByUserId = adminUserId;
+        transaction.initiatedByUserId = initiatedByUserId;
+        transaction.reversedTransactionId = reversedTransactionId;
         transaction.createdAt = createdAt;
         return transaction;
     }
@@ -86,6 +108,42 @@ public class BankingTransactionEntity {
 
     public String getReferenceCode() {
         return referenceCode;
+    }
+
+    public TransactionType getType() {
+        return type;
+    }
+
+    public Long getSourceAccountId() {
+        return sourceAccountId;
+    }
+
+    public Long getTargetAccountId() {
+        return targetAccountId;
+    }
+
+    public BigDecimal getAmount() {
+        return amount;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public TransactionStatus getStatus() {
+        return status;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public Long getInitiatedByUserId() {
+        return initiatedByUserId;
+    }
+
+    public Long getReversedTransactionId() {
+        return reversedTransactionId;
     }
 
     public Instant getCreatedAt() {

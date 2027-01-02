@@ -68,4 +68,12 @@ public class LedgerAccountEntity {
     public Long getId() {
         return id;
     }
+
+    public Long getBankAccountId() {
+        return bankAccountId;
+    }
+
+    public LedgerAccountType getAccountType() {
+        return accountType;
+    }
 }
