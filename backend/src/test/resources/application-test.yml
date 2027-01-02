@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    # Use a separate catalog and runtime principal so integration tests exercise real permissions.
+    url: "${BAP_TEST_DB_URL:jdbc:mysql://localhost:3306/bap_test?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&preserveInstants=true}"
+    username: "${BAP_TEST_DB_APP_USER:bap_app}"
+    password: "${BAP_TEST_DB_APP_PASSWORD}"
+  flyway:
+    url: "${spring.datasource.url}"
+    user: "${BAP_TEST_DB_MIGRATOR_USER:bap_migrator}"
+    password: "${BAP_TEST_DB_MIGRATOR_PASSWORD}"

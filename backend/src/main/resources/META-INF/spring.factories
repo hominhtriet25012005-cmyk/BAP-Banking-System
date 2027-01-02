@@ -1,0 +1,2 @@
+# Register the guard before bean creation so a misconfigured test cannot reach MySQL.
+org.springframework.context.ApplicationContextInitializer=com.bap.bank.shared.config.TestDatabaseSafetyGuard

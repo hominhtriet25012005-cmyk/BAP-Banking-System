@@ -1,0 +1,49 @@
+spring:
+  application:
+    name: bap-bank
+  datasource:
+    # Keep the session and JDBC Instant conversion in UTC, regardless of the host timezone.
+    url: "${BAP_DB_URL:jdbc:mysql://localhost:3306/bap_dev?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&preserveInstants=true}"
+    username: "${BAP_DB_USER}"
+    password: "${BAP_DB_PASSWORD}"
+  jpa:
+    # Keep data access inside service transactions and let Flyway own schema changes.
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  flyway:
+    enabled: true
+    url: "${spring.datasource.url}"
+    user: "${BAP_DB_MIGRATOR_USER:${BAP_DB_USER}}"
+    password: "${BAP_DB_MIGRATOR_PASSWORD:${BAP_DB_PASSWORD}}"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      # The public probe needs only the aggregate health status.
+      show-details: never
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "local | dev"
+
+# Restrict interactive API discovery to the development profiles.
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true

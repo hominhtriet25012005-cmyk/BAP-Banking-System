@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      mysql:
+        image: mysql:9.2.0
+        env:
+          # Bootstrap root is available only inside the disposable container.
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_ROOT_HOST: localhost
+        ports:
+          - 127.0.0.1:3306:3306
+        # Probe TCP so the socket-only initialization server cannot pass the health check.
+        options: >-
+          --health-cmd "mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      BAP_TEST_DB_URL: 'jdbc:mysql://127.0.0.1:3306/bap_test?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&preserveInstants=true'
+      BAP_TEST_DB_MIGRATOR_USER: bap_migrator
+      BAP_TEST_DB_APP_USER: bap_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Create the isolated MySQL test database and accounts
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          # Generate disposable passwords for this job and mask them in the logs.
+          migrator_password=$(openssl rand -hex 24)
+          app_password=$(openssl rand -hex 24)
+          echo "::add-mask::$migrator_password"
+          echo "::add-mask::$app_password"
+          {
+            echo "BAP_TEST_DB_MIGRATOR_PASSWORD=$migrator_password"
+            echo "BAP_TEST_DB_APP_PASSWORD=$app_password"
+          } >> "$GITHUB_ENV"
+
+          # Allow the schema-scoped migrator to create triggers during Flyway.
+          docker exec -i "$MYSQL_CONTAINER" mysql -uroot <<SQL
+          SET GLOBAL log_bin_trust_function_creators = 1;
+          CREATE DATABASE bap_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+          CREATE USER 'bap_migrator'@'%' IDENTIFIED BY '$migrator_password';
+          CREATE USER 'bap_app'@'%' IDENTIFIED BY '$app_password';
+          GRANT CREATE, REFERENCES, TRIGGER, SELECT, INSERT, UPDATE, DELETE
+              ON \`bap\\_test\`.* TO 'bap_migrator'@'%';
+          SQL
+
+      - name: Migrate the test schema
+        run: |
+          # Use the Flyway version managed by Spring Boot and the project's MySQL driver.
+          chmod +x mvnw
+          ./mvnw org.flywaydb:flyway-maven-plugin:migrate \
+            -Dflyway.locations=filesystem:src/main/resources/db/migration \
+            -Dflyway.url="$BAP_TEST_DB_URL" \
+            -Dflyway.user="$BAP_TEST_DB_MIGRATOR_USER" \
+            -Dflyway.password="$BAP_TEST_DB_MIGRATOR_PASSWORD"
+
+      - name: Grant runtime access to the migrated tables
+        env:
+          MYSQL_CONTAINER: ${{ job.services.mysql.id }}
+        run: |
+          # Match Section 4.2 so integration tests exercise the actual runtime privileges.
+          docker exec -i "$MYSQL_CONTAINER" mysql -uroot <<'SQL'
+          SET GLOBAL log_bin_trust_function_creators = 0;
+          -- Append-only records and fixed ledger accounts.
+          GRANT SELECT, INSERT ON bap_test.journal TO 'bap_app'@'%';
+          GRANT SELECT, INSERT ON bap_test.posting TO 'bap_app'@'%';
+          GRANT SELECT, INSERT ON bap_test.audit_log TO 'bap_app'@'%';
+          GRANT SELECT, INSERT ON bap_test.banking_transaction TO 'bap_app'@'%';
+          GRANT SELECT, INSERT ON bap_test.ledger_account TO 'bap_app'@'%';
+
+          -- Mutable projections and customer/account state.
+          GRANT SELECT, INSERT, UPDATE ON bap_test.balance_projection TO 'bap_app'@'%';
+          GRANT SELECT, INSERT, UPDATE ON bap_test.bank_account TO 'bap_app'@'%';
+          GRANT SELECT, INSERT, UPDATE ON bap_test.customer_profile TO 'bap_app'@'%';
+          GRANT SELECT, INSERT, UPDATE ON bap_test.user_account TO 'bap_app'@'%';
+
+          -- Expired idempotency records are deleted after the retention window.
+          GRANT SELECT, INSERT, UPDATE, DELETE ON bap_test.idempotency_record TO 'bap_app'@'%';
+          SHOW GRANTS FOR 'bap_app'@'%';
+          SELECT TRIGGER_NAME, DEFINER FROM information_schema.TRIGGERS
+          WHERE TRIGGER_SCHEMA = 'bap_test' ORDER BY TRIGGER_NAME;
+          SQL
+
+      - name: Verify backend
+        run: ./mvnw verify
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install, typecheck, and build
+        run: |
+          # npm ci requires a lockfile. Generate one on the runner if the checkout lacks it.
+          if [ ! -f package-lock.json ] && [ ! -f npm-shrinkwrap.json ]; then
+            npm install --package-lock-only --ignore-scripts
+          fi
+          npm ci && npm run typecheck && npm run build

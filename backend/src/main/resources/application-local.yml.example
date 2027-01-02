@@ -1,0 +1,11 @@
+# Copy to application-local.yml and activate the local profile for Swagger UI.
+# Set passwords in your environment and retain all three JDBC UTC options if you override the URL.
+spring:
+  datasource:
+    url: "${BAP_DB_URL:jdbc:mysql://localhost:3306/bap_dev?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true&preserveInstants=true}"
+    username: "${BAP_DB_USER:bap_app}"
+    password: "${BAP_DB_PASSWORD}"
+  flyway:
+    # Flyway uses separate credentials because the running app has table-level DML only.
+    user: "${BAP_DB_MIGRATOR_USER:bap_migrator}"
+    password: "${BAP_DB_MIGRATOR_PASSWORD}"

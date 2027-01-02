@@ -225,4 +225,37 @@ Khi An bấm **"Chuyển 50.000đ cho Bình"** (app React tự sinh 1 `Idempoten
 ---
 
 ## 6. Nhật ký Code & Giải thích từng tính năng (Chặng 3)
-*(Quy ước từ Project Owner: Từ Slice 0 trở đi, mọi đoạn code quan trọng sẽ có **comment tiếng Anh trực tiếp trong code** giải thích "tại sao viết thế", kèm bài tổng hợp tiếng Việt tại mục này).*
+
+### 6.1. Slice 0 – Walking Skeleton ("Bộ khung chạy được đầu tiên")
+
+#### A. Backend (`D:\BAP\backend`) — Java 21 + Spring Boot 3.5.16 + Spring Modulith 1.4.14
+- **[pom.xml](../backend/pom.xml) & Maven Wrapper (`mvnw.cmd`):**
+  - Pin cố định Java `21` (`maven.compiler.release=21`) để máy có cài JDK 23 vẫn biên dịch đúng chuẩn Java 21.
+  - Tách 2 lớp test: `maven-surefire-plugin` chạy **Unit & Architecture Test** (`*Test.java`, không cần MySQL) và `maven-failsafe-plugin` chạy **Integration Test** (`*IT.java`, nối MySQL `bap_test`).
+- **[BapBankingApplication.java](../backend/src/main/java/com/bap/bank/BapBankingApplication.java):** Điểm khởi chạy ứng dụng Spring Boot.
+- **[SecurityConfig.java](../backend/src/main/java/com/bap/bank/shared/config/SecurityConfig.java):**
+  - Tắt session server (`STATELESS`) và CSRF (vì dùng REST API + JWT, không dùng cookie session).
+  - Mở CORS cho React local (`http://localhost:5173`), cho phép header `Authorization`, `Content-Type`, `Idempotency-Key`.
+  - Nguyên tắc "mặc định đóng" (*fail-closed*): mọi đường dẫn mới chưa được khai báo đều bị `denyAll()` chặn cho tới khi ta làm Slice 1 (JWT Auth).
+- **[GlobalExceptionHandler.java](../backend/src/main/java/com/bap/bank/shared/error/GlobalExceptionHandler.java):** Chuẩn hóa mọi lỗi REST API về khuôn **RFC 9457 `ProblemDetail`** (`application/problem+json`) kèm `errorCode` và `timestamp` UTC, tuyệt đối không lộ stack trace.
+- **[SystemInfoController.java](../backend/src/main/java/com/bap/bank/shared/web/SystemInfoController.java):** API công khai `GET /api/v1/system/info` trả về `{ service: "BAP Bank", simulated: true, currency: "VND", serverTimeUtc }` để React kiểm tra kết nối sống tới Backend.
+- **[TestDatabaseSafetyGuard.java](../backend/src/main/java/com/bap/bank/shared/config/TestDatabaseSafetyGuard.java):** "Lá chắn an toàn" chạy **trước cả khi Spring tạo connection pool hoặc chạy Flyway** — nếu profile `test` trỏ nhầm vào `bap_dev` hoặc thiếu tham số UTC thì ném `IllegalStateException` dừng ngay lập tức!
+- **4 file Flyway Migration (`V1` → `V4`) trong `backend/src/main/resources/db/migration/`:**
+  - `V1`: Tạo `user_account`, `customer_profile`.
+  - `V2`: Tạo `bank_account`, `ledger_account`, `journal`, `posting`, `balance_projection`, nạp sẵn tài khoản hệ thống `SIMULATED_CASH` và gắn **4 trigger bất biến** (`BEFORE UPDATE`/`BEFORE DELETE` → `SQLSTATE 45000`).
+  - `V3`: Tạo `banking_transaction` (kèm `CHECK` tường minh cho `DEPOSIT`/`TRANSFER`/`REVERSAL`) và `idempotency_record` (`utf8mb4_0900_bin`, `expires_at` nullable lúc claim `IN_PROGRESS`, FK nội bộ tới `banking_transaction`).
+  - `V4`: Tạo `audit_log` kèm 2 trigger bất biến.
+- **3 bộ test nền tảng:**
+  - [BapArchitectureTest.java](../backend/src/test/java/com/bap/bank/BapArchitectureTest.java): Chạy **Spring Modulith** + **ArchUnit** (4 test: chống phụ thuộc vòng, cấm Controller gọi Repository, cấm `float`/`double` cho tiền tệ, cấm truy cập `internal` của module khác).
+  - [SystemInfoControllerTest.java](../backend/src/test/java/com/bap/bank/SystemInfoControllerTest.java): Test WebMvc cho `/api/v1/system/info`.
+  - [MySqlTestDatabaseBaselineIT.java](../backend/src/test/java/com/bap/bank/MySqlTestDatabaseBaselineIT.java): Integration Test trên MySQL `bap_test` thật — kiểm chứng Flyway V1..V4, `SIMULATED_CASH`, quyền `bap_app` bị chặn lỗi `1142`, trigger chặn lỗi `45000`, collation `utf8mb4_0900_bin`, và round-trip `Instant` UTC dưới cả 2 múi giờ JVM (`UTC` và `Asia/Ho_Chi_Minh`)!
+
+#### B. Frontend (`D:\BAP\frontend`) — React 19 + TypeScript + Vite 6 + Material UI 7 + TanStack Query 5
+- **[client.ts](../frontend/src/api/client.ts):** Cấu hình Axios kết nối `http://localhost:8080`, hàm `generateIdempotencyKey()` (sinh UUIDv4 mới cho mỗi lần bấm xác nhận), `formatVietnamTime()` (đổi UTC sang giờ Việt Nam `Asia/Ho_Chi_Minh`), và `formatVnd()` (format tiền từ **Decimal String** mà không chuyển sang `number`!).
+- **[SimulationBanner.tsx](../frontend/src/components/SimulationBanner.tsx):** Thanh cảnh báo ngân hàng mô phỏng hiển thị xuyên suốt mọi trang.
+- **[BackendStatusBadge.tsx](../frontend/src/components/BackendStatusBadge.tsx):** Dùng **TanStack Query** (`useQuery`) gọi `GET /api/v1/system/info` để báo trạng thái kết nối sống với Spring Boot.
+- **Hai cổng trong cùng 1 dự án React:** [PortalHomePage.tsx](../frontend/src/pages/PortalHomePage.tsx) (`/`) → [CustomerPortalShell.tsx](../frontend/src/portals/customer/CustomerPortalShell.tsx) (`/customer`) & [BackofficePortalShell.tsx](../frontend/src/portals/backoffice/BackofficePortalShell.tsx) (`/admin`).
+
+#### C. MySQL Setup & CI
+- **[mysql-init-local.sql](../scripts/mysql-init-local.sql):** Script chạy 2 bước trong **MySQL Workbench** tạo `bap_dev`, `bap_test` và 2 user tách quyền `bap_migrator` (chạy Flyway) vs `bap_app` (chỉ có quyền tối thiểu khi chạy app).
+- **[ci.yml](../.github/workflows/ci.yml):** GitHub Actions chạy MySQL `9.2.0` container + Java 21 (`./mvnw verify`) + Node 24 (`npm ci && npm run typecheck && npm run build`).
