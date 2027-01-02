@@ -1,5 +1,5 @@
-// Live Backend connectivity badge used in Slice 0 (Walking Skeleton).
-// Uses TanStack Query to call GET /api/v1/system/info and renders UTC time in Asia/Ho_Chi_Minh.
+// Thẻ hiển thị trạng thái kết nối trực tiếp tới Backend Spring Boot.
+// Dùng TanStack Query gọi GET /api/v1/system/info và đổi giờ UTC từ server sang giờ Việt Nam.
 import { useQuery } from '@tanstack/react-query';
 import { Chip, Stack, Typography } from '@mui/material';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';

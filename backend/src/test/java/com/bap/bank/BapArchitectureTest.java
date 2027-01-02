@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.modulith.core.ApplicationModules;
 import org.springframework.web.bind.annotation.RestController;
 
+/** Kiểm tra ranh giới mô-đun và các quy tắc kiến trúc của BAP. */
 class BapArchitectureTest {
 
     private static final String ROOT = "com.bap.bank";
@@ -32,13 +33,13 @@ class BapArchitectureTest {
 
     @Test
     void verifiesModulithBoundaries() {
-        // Modulith checks module cycles and access to explicitly exposed interfaces.
+        // Spring Modulith kiểm tra phụ thuộc vòng và bảo đảm các mô-đun chỉ gọi qua giao diện được công khai.
         ApplicationModules.of(BapBankingApplication.class).verify();
     }
 
     @Test
     void restControllersDoNotAccessRepositories() {
-        // Keep transaction boundaries and business decisions in the application layer.
+        // Giữ ranh giới giao dịch và quyết định nghiệp vụ trong tầng ứng dụng.
         noClasses().that().areAnnotatedWith(RestController.class)
                 .should().dependOnClassesThat().haveSimpleNameEndingWith("Repository")
                 .check(PRODUCTION_CLASSES);
@@ -53,7 +54,7 @@ class BapArchitectureTest {
         var floatingPoint = DescribedPredicate.<JavaClass>describe("a floating-point type",
                 type -> FLOATING_POINT_TYPES.contains(type.getName()));
 
-        // Slice 0 has no financial domain yet. Check every matching field as soon as one exists.
+        // Slice 0 chưa có mô hình tài chính. Quy tắc sẽ kiểm tra các trường thuộc phạm vi này ngay khi chúng xuất hiện.
         noFields().that(domainOrMonetaryFields).should().haveRawType(floatingPoint)
                 .allowEmptyShould(true)
                 .check(PRODUCTION_CLASSES);
@@ -61,7 +62,7 @@ class BapArchitectureTest {
 
     @Test
     void modulesDoNotAccessAnotherModulesInternalPackages() {
-        // Internal packages remain private even if a named interface is added in a future slice.
+        // Gói nội bộ vẫn được bảo vệ khi một đợt triển khai sau bổ sung giao diện có tên.
         classes().should(new ArchCondition<JavaClass>("avoid dependencies on other modules' internals") {
             @Override
             public void check(JavaClass origin, ConditionEvents events) {

@@ -1,5 +1,5 @@
-// Entry landing page allowing quick navigation between Customer Portal and Backoffice Portal.
-// Both portals live inside this single React + TypeScript project (LOCKED decision).
+// Trang chủ chọn cổng giúp chuyển nhanh giữa Cổng Khách Hàng và Cổng Quản Trị.
+// Cả 2 cổng cùng nằm trong 1 dự án React + TypeScript duy nhất (quyết định LOCKED).
 import { Link as RouterLink } from 'react-router-dom';
 import {
   Box,

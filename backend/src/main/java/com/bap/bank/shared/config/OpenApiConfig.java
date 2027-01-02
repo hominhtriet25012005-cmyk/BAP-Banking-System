@@ -10,7 +10,7 @@ public class OpenApiConfig {
 
     @Bean
     OpenAPI bapOpenApi() {
-        // Carry the simulation notice in the exported contract and in Swagger UI.
+        // Đưa thông báo ngân hàng mô phỏng vào đặc tả OpenAPI xuất ra và Swagger UI.
         return new OpenAPI().info(new Info()
                 .title("BAP Bank API")
                 .version("v1")

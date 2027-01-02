@@ -69,6 +69,8 @@ application-secret.properties
 # =========================
 # Database / Test Artifacts
 # =========================
+scripts/save.sql
+scripts/*.local.sql
 *.sql.bak
 *.dump
 *.tmp

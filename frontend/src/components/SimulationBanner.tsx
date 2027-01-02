@@ -1,5 +1,5 @@
-// Mandatory simulation disclaimer banner displayed across BOTH portals.
-// Per AGENTS.md Section 1, BAP Bank UI must clearly state that no real money or real accounts exist.
+// Thanh cảnh báo ngân hàng mô phỏng bắt buộc hiển thị trên cả 2 cổng giao diện.
+// Theo AGENTS.md Mục 1: UI phải nói rõ BAP Bank không dùng tiền thật hay tài khoản thật.
 import { Alert, Box } from '@mui/material';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 

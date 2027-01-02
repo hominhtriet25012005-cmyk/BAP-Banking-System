@@ -259,3 +259,32 @@ Khi An bấm **"Chuyển 50.000đ cho Bình"** (app React tự sinh 1 `Idempoten
 #### C. MySQL Setup & CI
 - **[mysql-init-local.sql](../scripts/mysql-init-local.sql):** Script chạy 2 bước trong **MySQL Workbench** tạo `bap_dev`, `bap_test` và 2 user tách quyền `bap_migrator` (chạy Flyway) vs `bap_app` (chỉ có quyền tối thiểu khi chạy app).
 - **[ci.yml](../.github/workflows/ci.yml):** GitHub Actions chạy MySQL `9.2.0` container + Java 21 (`./mvnw verify`) + Node 24 (`npm ci && npm run typecheck && npm run build`).
+
+---
+
+### 6.2. Slice 1 – Identity & Access, Customer, JWT, RBAC & Security Audit
+
+#### A. Kiến trúc 3 Module đầu tiên (Kiểm chứng tự động bởi Spring Modulith & ArchUnit)
+Đồ thị phụ thuộc thực tế trong Slice 1 (hoàn toàn 1 chiều, **0 vòng lặp**):
+```text
+[customer] ──▶ [identity] ──▶ [audit]
+     │              │
+     └──▶ [shared :: error / web] ◀──┘
+```
+- **`audit` (Module lá – `@ApplicationModule(allowedDependencies = {})`):**
+  - [AuditFacade.java](../backend/src/main/java/com/bap/bank/audit/AuditFacade.java) & [AuditService.java](../backend/src/main/java/com/bap/bank/audit/internal/application/AuditService.java): Cung cấp 2 hàm có ngữ nghĩa transaction rõ ràng:
+    - `recordInCurrentTransaction(...)`: dùng `Propagation.MANDATORY` (bắt buộc chạy chung TX với nghiệp vụ tiền/khóa tài khoản; nếu ghi audit lỗi → rollback toàn bộ).
+    - `recordSecurityEvent(...)`: dùng `TransactionTemplate` với `REQUIRES_NEW` và bọc `try/catch` để ghi lại sự kiện `LOGIN_FAILED` / `ACCESS_DENIED_403` mà không làm mất mã lỗi HTTP `401`/`403` ngay cả khi DB audit có sự cố tạm thời.
+- **`identity` (`@ApplicationModule(allowedDependencies = {"audit", "shared :: error"})`):**
+  - [JwtConfig.java](../backend/src/main/java/com/bap/bank/identity/internal/infrastructure/JwtConfig.java): Dùng `BCryptPasswordEncoder` băm mật khẩu, `NimbusJwtEncoder`/`NimbusJwtDecoder` ký & xác thực token **HS256** (kiểm tra khóa >= 32 byte, `iss = bap-bank`, `aud = bap-api`, `exp` bắt buộc, map claim `roles` thành `ROLE_CUSTOMER`/`ROLE_ADMIN`).
+  - [SecurityConfig.java](../backend/src/main/java/com/bap/bank/identity/internal/infrastructure/SecurityConfig.java): Khai báo đường dẫn công khai (`/auth/register`, `/auth/login`, `/system/info`), chặn `/api/v1/admin/**` chỉ cho `ADMIN`, `/api/v1/customers/**` chỉ cho `CUSTOMER`, và gắn `AccessDeniedHandler` tự động ghi `ACCESS_DENIED_403` vào `audit_log` mỗi khi có truy cập trái phép!
+  - [IdentityService.java](../backend/src/main/java/com/bap/bank/identity/internal/application/IdentityService.java) & [AuthController.java](../backend/src/main/java/com/bap/bank/identity/internal/web/AuthController.java): Xử lý `POST /api/v1/auth/login` (trả `Cache-Control: no-store` để trình duyệt/proxy không cache JWT) và `GET /api/v1/auth/me`. Khi sai mật khẩu, ghi `LOGIN_FAILED` vào `audit_log` nhưng **tuyệt đối không ghi mật khẩu gốc**.
+  - [DefaultAdminBootstrap.java](../backend/src/main/java/com/bap/bank/identity/internal/application/DefaultAdminBootstrap.java): Tự tạo tài khoản `ADMIN` mặc định khi khởi động nếu cấu hình env/local có khai báo và email chưa tồn tại.
+- **`customer` (`@ApplicationModule(allowedDependencies = {"identity", "shared :: error", "shared :: web"})`):**
+  - [CustomerService.java](../backend/src/main/java/com/bap/bank/customer/internal/application/CustomerService.java): Điều phối `POST /api/v1/auth/register` trong **1 `@Transactional`** (gọi `IdentityFacade.createCustomerUser` rồi lưu `CustomerProfileEntity` — lỗi 1 bên là rollback cả hai!), xử lý `GET/PATCH /api/v1/customers/me`, và `GET /api/v1/admin/customers` (truy vấn trang hồ sơ rồi gọi `IdentityFacade.findUsersByIds` theo lô để lấy email mà không cần SQL `JOIN` xuyên module!).
+- **Bộ test thực tế ([Slice1AuthAndCustomerIT.java](../backend/src/test/java/com/bap/bank/Slice1AuthAndCustomerIT.java)):** Chạy HTTP thật trên `bap_test` (MySQL 9.2.0) kiểm chứng đủ 7 kịch bản (đăng ký, trùng email `409`, sai validate `400`, đăng nhập JWT + `/me`, sai mật khẩu `401` + `LOGIN_FAILED` không lộ password, cập nhật hồ sơ, Customer gọi API Admin bị `403` + ghi đúng 1 dòng `ACCESS_DENIED_403`, Admin xem danh sách khách hàng phân trang).
+
+#### B. Frontend Slice 1 (React + TypeScript + Material UI)
+- **[AuthContext.tsx](../frontend/src/auth/AuthContext.tsx) & [client.ts](../frontend/src/api/client.ts):** Lưu JWT ngắn hạn trong `sessionStorage`, tự động gắn header `Authorization: Bearer <token>` qua Axios interceptor, tự xác thực lại phiên bằng `GET /api/v1/auth/me` khi reload trang, và dịch mã lỗi `errorCode` chuẩn RFC 9457 sang tiếng Việt thân thiện.
+- **Customer Portal (`/customer`):** [CustomerRegisterPage.tsx](../frontend/src/portals/customer/CustomerRegisterPage.tsx), [CustomerLoginPage.tsx](../frontend/src/portals/customer/CustomerLoginPage.tsx), và [CustomerPortalShell.tsx](../frontend/src/portals/customer/CustomerPortalShell.tsx) (xem & sửa hồ sơ thật lưu xuống MySQL).
+- **Backoffice Portal (`/admin`):** [AdminLoginPage.tsx](../frontend/src/portals/backoffice/AdminLoginPage.tsx) và [BackofficePortalShell.tsx](../frontend/src/portals/backoffice/BackofficePortalShell.tsx) (bảng danh sách khách hàng có tìm kiếm & phân trang).

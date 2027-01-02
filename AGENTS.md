@@ -39,7 +39,8 @@ Only the **Project Owner** may approve:
 ---
 
 ## 4. Language & Repository Conventions
-- **Source Code (Java, TypeScript, SQL, tests, identifiers, comments):** English. Include clear, concise inline English comments explaining *why* non-obvious business/architectural code blocks exist (Project Owner learning requirement).
+- **Source Code Identifiers (Java, TypeScript, SQL tables/columns, tests, API fields):** English.
+- **Source Code Comments (Java, TypeScript, SQL):** Vietnamese, clear and concise, explaining *what* non-obvious business/architectural code blocks do and *why* they exist (Project Owner learning requirement). Never edit already-applied Flyway migrations (`V1..V4`) just to change comments, as that breaks Flyway checksums.
 - **Documentation (`README.md`, `docs/**`, ADRs):** Vietnamese.
 - **User Interface (Customer Portal & Backoffice Portal):** Vietnamese.
 - **Custom BAP Skills (`.agents/skills/`):** English, concise, created **only** after business & architecture analysis is approved. Never install or overwrite skills without approval.

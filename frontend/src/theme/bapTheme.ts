@@ -1,15 +1,15 @@
-// Shared Material UI theme for BAP Bank (Customer Portal + Backoffice Portal).
-// Uses a clean, trustworthy deep-navy and emerald banking palette.
+// Bộ giao diện Material UI dùng chung cho cả Customer Portal và Backoffice Portal của BAP Bank.
+// Dùng tông màu xanh hải quân (navy) và xanh ngọc tạo cảm giác ngân hàng số hiện đại.
 import { createTheme } from '@mui/material/styles';
 
 export const bapTheme = createTheme({
   palette: {
     mode: 'light',
     primary: {
-      main: '#0F3D5E', // Deep banking navy
+      main: '#0F3D5E', // Màu xanh hải quân chủ đạo của ngân hàng
     },
     secondary: {
-      main: '#0D9488', // Modern digital-bank teal
+      main: '#0D9488', // Màu xanh ngọc dùng cho Cổng Quản Trị (Backoffice)
     },
     background: {
       default: '#F4F7FA',

@@ -19,6 +19,19 @@ spring:
     user: "${BAP_DB_MIGRATOR_USER:${BAP_DB_USER}}"
     password: "${BAP_DB_MIGRATOR_PASSWORD:${BAP_DB_PASSWORD}}"
 
+bap:
+  security:
+    jwt:
+      # Require external signing material and default access tokens to 30 minutes.
+      secret: "${BAP_JWT_SECRET:}"
+      issuer: "${BAP_JWT_ISSUER:bap-bank}"
+      audience: "${BAP_JWT_AUDIENCE:bap-api}"
+      ttl-seconds: "${BAP_JWT_TTL_SECONDS:1800}"
+    default-admin:
+      # Empty settings leave default administrator provisioning disabled.
+      email: "${BAP_DEFAULT_ADMIN_EMAIL:}"
+      password: "${BAP_DEFAULT_ADMIN_PASSWORD:}"
+
 management:
   endpoints:
     web:

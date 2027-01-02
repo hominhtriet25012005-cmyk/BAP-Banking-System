@@ -25,6 +25,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.core.env.Environment;
 import org.springframework.test.context.ActiveProfiles;
 
+/** Kiểm tra migration, quyền truy cập và cách lưu thời gian UTC trên cơ sở dữ liệu kiểm thử MySQL. */
 @ActiveProfiles("test")
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @Isolated("The JDBC time probe changes the JVM default timezone")
@@ -45,7 +46,7 @@ class MySqlTestDatabaseBaselineIT {
 
     @Test
     void safetyGuardRejectsDevAndAllowsTest() {
-        // Verify the guard without opening either URL.
+        // Kiểm tra quy tắc bảo vệ mà không mở kết nối đến hai URL.
         String server = "jdbc:mysql://localhost:3306/";
         assertThrows(IllegalStateException.class,
                 () -> TestDatabaseSafetyGuard.validateUrl(server + "bap_dev" + UTC_OPTIONS));
@@ -54,7 +55,7 @@ class MySqlTestDatabaseBaselineIT {
 
     @Test
     void validatesMigrationsAndFindsSimulatedCash() throws SQLException {
-        // Flyway validates the history and checksums; the runtime user reads the seeded row.
+        // Flyway kiểm tra lịch sử và mã kiểm tra của migration. Tài khoản ứng dụng đọc bản ghi đã được tạo sẵn.
         flyway.validate();
         assertThat(flyway.info().applied())
                 .extracting(MigrationInfo::getVersion)
@@ -82,7 +83,7 @@ class MySqlTestDatabaseBaselineIT {
     void runtimeGrantsDenyUpdatesAndDeletes() throws SQLException {
         try (var connection = runtimeDataSource.getConnection();
                 var statement = connection.createStatement()) {
-            // False predicates make this probe harmless even if a grant is too broad.
+            // Điều kiện luôn sai giúp câu lệnh thử không sửa dữ liệu, kể cả khi quyền được cấp quá rộng.
             for (String table : IMMUTABLE_TABLES) {
                 String update = "UPDATE " + table + " SET id = id WHERE 1 = 0";
                 String delete = "DELETE FROM " + table + " WHERE 1 = 0";
@@ -103,7 +104,7 @@ class MySqlTestDatabaseBaselineIT {
                 var statement = connection.createStatement()) {
             connection.setAutoCommit(false);
             try {
-                // Use a logical business ID outside the positive generated ID range.
+                // Dùng mã nghiệp vụ nằm ngoài phạm vi mã dương được sinh tự động.
                 long businessId = UUID.randomUUID().getMostSignificantBits() | Long.MIN_VALUE;
                 long journalId = insertAndGetId(statement, """
                         INSERT INTO journal (business_tx_id, journal_type, posted_at)
@@ -122,7 +123,7 @@ class MySqlTestDatabaseBaselineIT {
                 assertImmutable(statement, "posting", postingId);
                 assertImmutable(statement, "audit_log", auditId);
             } finally {
-                // Roll back the fixtures so cleanup never needs to bypass immutability.
+                // Hoàn tác dữ liệu kiểm thử để không cần vượt qua quy tắc bất biến khi dọn dẹp.
                 connection.rollback();
             }
         }
@@ -143,7 +144,7 @@ class MySqlTestDatabaseBaselineIT {
 
             connection.setAutoCommit(false);
             try {
-                // A nullable comparison alone could let an invalid transfer pass as SQL UNKNOWN.
+                // So sánh với NULL có thể cho kết quả UNKNOWN, khiến ràng buộc SQL vẫn chấp nhận giao dịch chuyển tiền không hợp lệ.
                 var violation = assertThrows(SQLException.class, () -> statement.executeUpdate("""
                         INSERT INTO banking_transaction
                             (reference_code, tx_type, target_account_id, amount, status, initiated_by_user_id, created_at)
@@ -173,7 +174,7 @@ class MySqlTestDatabaseBaselineIT {
         Instant expected = Instant.parse("2026-12-31T19:23:45.123456Z");
         String url = environment.getRequiredProperty("spring.datasource.url");
         TestDatabaseSafetyGuard.validateUrl(url);
-        // Open a fresh physical connection after changing the timezone so Connector/J sees the new default.
+        // Mở kết nối vật lý mới sau khi đổi múi giờ để Connector/J nhận giá trị mặc định mới.
         try (Connection connection = DriverManager.getConnection(url,
                 environment.getRequiredProperty("spring.datasource.username"),
                 environment.getRequiredProperty("spring.datasource.password"))) {
@@ -194,7 +195,7 @@ class MySqlTestDatabaseBaselineIT {
                 }
                 try (var row = select.executeQuery()) {
                     assertThat(row.next()).isTrue();
-                    // Checking the stored wall time catches symmetric timezone errors on write and read.
+                    // Kiểm tra giờ lưu trực tiếp trong cột để phát hiện lỗi lệch múi giờ bị triệt tiêu khi ghi rồi đọc lại.
                     assertThat(row.getString("stored_utc")).isEqualTo("2026-12-31 19:23:45.123456");
                     assertThat(row.getTimestamp("occurred_at").toInstant()).isEqualTo(expected);
                 }

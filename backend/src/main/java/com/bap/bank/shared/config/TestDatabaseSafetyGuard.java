@@ -7,7 +7,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 
-/** Validates both database targets before Spring creates a connection pool or runs Flyway. */
+/** Kiểm tra đích kết nối của ứng dụng và Flyway trước khi Spring tạo nhóm kết nối hoặc chạy migration. */
 public class TestDatabaseSafetyGuard implements ApplicationContextInitializer<ConfigurableApplicationContext> {
 
     private static final Pattern TEST_DATABASE = Pattern.compile(
@@ -20,7 +20,7 @@ public class TestDatabaseSafetyGuard implements ApplicationContextInitializer<Co
         if (environment.acceptsProfiles(Profiles.of("test"))) {
             validateUrl(environment.getProperty("spring.datasource.url"));
             validateUrl(environment.getProperty("spring.flyway.url"));
-            // Hikari can override the generic URL, so validate that effective route as well.
+            // Hikari có thể ghi đè URL chung, nên kiểm tra cả URL thực tế mà nhóm kết nối sử dụng.
             String poolUrl = environment.getProperty("spring.datasource.hikari.jdbc-url");
             if (poolUrl != null) {
                 validateUrl(poolUrl);
@@ -29,7 +29,7 @@ public class TestDatabaseSafetyGuard implements ApplicationContextInitializer<Co
     }
 
     public static void validateUrl(String url) {
-        // Accept a single host and the fixed UTC options to rule out alternate database selectors.
+        // Chỉ chấp nhận một máy chủ và bộ tùy chọn UTC cố định để tránh kết nối đến cơ sở dữ liệu khác.
         if (url == null || url.toLowerCase(Locale.ROOT).contains("bap_dev")
                 || !TEST_DATABASE.matcher(url).matches()) {
             throw new IllegalStateException("The test profile requires a MySQL JDBC URL targeting bap_test with UTC options.");

@@ -9,3 +9,16 @@ spring:
     # Flyway uses separate credentials because the running app has table-level DML only.
     user: "${BAP_DB_MIGRATOR_USER:bap_migrator}"
     password: "${BAP_DB_MIGRATOR_PASSWORD}"
+
+bap:
+  security:
+    jwt:
+      # Supply a local signing secret of at least 32 UTF-8 bytes through the environment.
+      secret: "${BAP_JWT_SECRET:}"
+      issuer: "${BAP_JWT_ISSUER:bap-bank}"
+      audience: "${BAP_JWT_AUDIENCE:bap-api}"
+      ttl-seconds: "${BAP_JWT_TTL_SECONDS:1800}"
+    default-admin:
+      # Set both environment variables to opt into local administrator bootstrap.
+      email: "${BAP_DEFAULT_ADMIN_EMAIL:}"
+      password: "${BAP_DEFAULT_ADMIN_PASSWORD:}"

@@ -8,3 +8,12 @@ spring:
     url: "${spring.datasource.url}"
     user: "${BAP_TEST_DB_MIGRATOR_USER:bap_migrator}"
     password: "${BAP_TEST_DB_MIGRATOR_PASSWORD}"
+
+bap:
+  security:
+    # These public fixtures are for the guarded bap_test profile only.
+    jwt:
+      secret: "bap-test-signing-fixture-not-for-prod-2027"
+    default-admin:
+      email: "admin@bap-test.invalid"
+      password: "BapTestAdminFixture-2027!"
