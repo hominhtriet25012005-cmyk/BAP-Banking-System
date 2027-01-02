@@ -1,8 +1,8 @@
 # 01 – Trạng thái Dự án & Nhật ký Quyết định (Project Status)
 
 > **Cập nhật lần cuối:** 2027-01-02  
-> **Phase hiện tại:** Phase 2 – Release 1 MVP (**Hoàn thành trọn vẹn Slice 0 → Slice 4**, đạt 100% Definition of Done, **36/36 tests PASS** — chờ Project Owner nghiệm thu & duyệt commit/push)  
-> **Bước tiếp theo (chờ phê duyệt PO):** Commit & push Slice 3 + Slice 4, nghiệm thu chính thức Release 1 MVP, sau đó cân nhắc tạo Custom BAP Skills (`.agents/skills/`) hoặc chuyển sang Phase 3 – Release 2
+> **Phase hiện tại:** Phase 2 – Release 1 MVP (**Đã hoàn tất & đẩy lên GitHub: Release 1 `5830e7c` + bộ 3 Custom BAP Skills**)  
+> **Bước tiếp theo (chờ tín hiệu từ PO):** Tạm dừng ở Release 1 để kiểm thử thực tế, Demo & ôn tập 7 Task; sẽ bắt đầu thiết kế Phase 3 – Release 2 khi Project Owner sẵn sàng
 
 ---
 
@@ -13,7 +13,7 @@
 | Initial Review | Phân tích Master Prompt, review kỹ thuật độc lập bởi Codex, tổng hợp rủi ro & câu hỏi PO | **Hoàn thành** |
 | **Phase 0 – Foundation** | Khởi tạo Git, tạo 7 file nền tảng, xác minh `AGENTS.md`, push commit `bfe0d31` lên GitHub | **Hoàn thành** |
 | **Phase 1 – System Design** | Hoàn thiện `ADR-001`..`ADR-004`, `03-database-erd.md`, `04-api-contract.md`, Compatibility Matrix + Review độc lập bởi Codex + PO chốt 4 quyết định cuối | **Hoàn thành** |
-| **Phase 2 – Release 1 MVP** | Triển khai đầy đủ 6 module (`identity`, `customer`, `account`, `transaction`, `ledger`, `audit`) + 2 Portal React + 36/36 tests + Postman + README + 7 Task tự học | **Hoàn thành kỹ thuật (chờ PO nghiệm thu & commit/push Slice 3–4)** |
+| **Phase 2 – Release 1 MVP** | Triển khai đầy đủ 6 module (`identity`, `customer`, `account`, `transaction`, `ledger`, `audit`) + 2 Portal React + 36/36 tests + Postman + README + 7 Task tự học | **Hoàn thành (đã push `5830e7c` lên GitHub)** |
 | Phase 3 – Release 2 | Banking Depth (Maker–Checker, Savings, Teller/Manager) | Chưa bắt đầu |
 | Phase 4 – Release 3 | Enterprise Banking (Loan, Reporting, Auditor) | Chưa bắt đầu |
 
@@ -83,4 +83,5 @@ Các mục dưới đây đã chuyển từ trạng thái **OPEN** sang **DECIDE
 | 2026-12-31 | `APPROVED: Phase 1 Commit/Push + Task 2 (Slice 0)` – Chốt `1A, 2 Có, 3A, 4A`, commit & push Phase 1 (`e9cd72a`), cấu hình JDK 21 và khởi tạo Walking Skeleton `backend/` + `frontend/` kết nối MySQL 9.2.0 | Hồ Minh Triết | Hoàn thành (push `e03a2fc`) |
 | 2027-01-02 | `APPROVED: Cách A` – Đổi quy ước chú thích code sang tiếng Việt, dịch 48 file Java + toàn bộ Frontend, gỡ `scripts/save.sql`, commit & push Slice 1 (`b70663d`) và triển khai Slice 2 (`ledger`, `account`, `transaction` Deposit/Idempotency + UI 2 Cổng) | Hồ Minh Triết | Hoàn thành (commit `107ac41`, study `24bf67f`) |
 | 2027-01-02 | `APPROVED: Slice 3` – Triển khai Chuyển tiền nội bộ VND, Khóa chống Deadlock tăng dần, Hoàn tác `Reversal` (Backend + IT), Test đa luồng 10 thread & Audit Rollback + Tab Chuyển tiền UI + `task-06-transfer-and-reversal.md` | Hồ Minh Triết | Hoàn thành (chưa commit Slice 3) |
-| 2027-01-02 | `APPROVED: Slice 4` – Hoàn thiện Lịch sử giao dịch, Admin Sổ cái kép/Đối soát & Audit Log (Backend + `Slice4HistoryLedgerAuditIT` + 2 Portal React), Postman Collection v2.1, README Demo & `task-07-history-and-portals.md` | Hồ Minh Triết | Hoàn thành (36/36 tests PASS, chờ PO nghiệm thu & commit/push Slice 3–4) |
+| 2027-01-02 | `APPROVED: Slice 4` – Hoàn thiện Lịch sử giao dịch, Admin Sổ cái kép/Đối soát & Audit Log (Backend + `Slice4HistoryLedgerAuditIT` + 2 Portal React), Postman Collection v2.1, README Demo & `task-07-history-and-portals.md` | Hồ Minh Triết | Hoàn thành (36/36 tests PASS, push `5830e7c`) |
+| 2027-01-02 | `APPROVED: Push Release 1 + Create & Push 3 Custom BAP Skills` – Đẩy toàn bộ Release 1 (`5830e7c`) lên `origin/main`, tạo, xác minh qua `codex_ask` và đẩy bộ 3 Skills tại `.agents/skills/{bap-architecture,bap-financial-ledger,bap-api-contract}/SKILL.md` | Hồ Minh Triết | Hoàn thành (đã push lên `origin/main`) |
