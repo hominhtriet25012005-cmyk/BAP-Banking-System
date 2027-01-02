@@ -20,6 +20,10 @@ spring:
     password: "${BAP_DB_MIGRATOR_PASSWORD:${BAP_DB_PASSWORD}}"
 
 bap:
+  transaction:
+    limits:
+      min-amount-vnd: 1000
+      max-amount-vnd: 50000000
   security:
     jwt:
       # Require external signing material and default access tokens to 30 minutes.

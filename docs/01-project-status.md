@@ -1,8 +1,8 @@
 # 01 – Trạng thái Dự án & Nhật ký Quyết định (Project Status)
 
 > **Cập nhật lần cuối:** 2027-01-02  
-> **Phase hiện tại:** Phase 2 – Release 1 MVP (Hoàn thành Slice 0 & Slice 1 — chờ PO nghiệm thu & duyệt commit Slice 1)  
-> **Release mục tiêu tiếp theo:** Release 1 – Core Banking MVP (Slice 2: Account + Simulated Deposit + Ledger + Idempotency)
+> **Phase hiện tại:** Phase 2 – Release 1 MVP (Hoàn thành Slice 0, Slice 1 & Slice 2 — đủ 6 module R1, 25/25 tests PASS trên MySQL 9.2.0)  
+> **Release mục tiêu tiếp theo:** Release 1 – Core Banking MVP (Slice 3: Chuyển tiền nội bộ VND + Khóa chéo tăng dần + Hoàn tác Reversal + Đối soát)
 
 ---
 
@@ -81,4 +81,4 @@ Các mục dưới đây đã chuyển từ trạng thái **OPEN** sang **DECIDE
 | 2026-12-29 | `APPROVED: Phase 0` – Khởi tạo Git tại `D:\BAP`, tạo 7 file nền tảng, tinh chỉnh `AGENTS.md`, commit & push lên `origin/main` (`bfe0d31`) | Hồ Minh Triết | Hoàn thành |
 | 2026-12-31 | `APPROVED: Task 1A + 1B` – Tạo `ADR-001`..`ADR-004`, `docs/03-database-erd.md`, `docs/04-api-contract.md`, review bởi `codex_ask` và cập nhật `docs/bap-learning-notes.md` | Hồ Minh Triết | Hoàn thành |
 | 2026-12-31 | `APPROVED: Phase 1 Commit/Push + Task 2 (Slice 0)` – Chốt `1A, 2 Có, 3A, 4A`, commit & push Phase 1 (`e9cd72a`), cấu hình JDK 21 và khởi tạo Walking Skeleton `backend/` + `frontend/` kết nối MySQL 9.2.0 | Hồ Minh Triết | Hoàn thành (push `e03a2fc`) |
-| 2027-01-02 | `APPROVED: Commit/Push Slice 0 + Slice 1` – Đẩy Slice 0 lên GitHub và triển khai Slice 1 (`audit`, `identity`, `customer`, JWT, RBAC, Security Audit + UI 2 Cổng) | Hồ Minh Triết | Hoàn thành (19/19 tests PASS, chưa commit) |
+| 2027-01-02 | `APPROVED: Cách A` – Đổi quy ước chú thích code sang tiếng Việt, dịch 48 file Java + toàn bộ Frontend, gỡ `scripts/save.sql`, commit & push Slice 1 (`b70663d`) và triển khai Slice 2 (`ledger`, `account`, `transaction` Deposit/Idempotency + UI 2 Cổng) | Hồ Minh Triết | Hoàn thành (25/25 tests PASS, chưa commit Slice 2) |

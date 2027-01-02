@@ -67,6 +67,7 @@ public class SecurityConfig {
                         .permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/customers/**").hasRole("CUSTOMER")
+                        .requestMatchers("/api/v1/accounts/**").hasRole("CUSTOMER")
                         .requestMatchers("/api/v1/auth/me").authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(errors -> errors

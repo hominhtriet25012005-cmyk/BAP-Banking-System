@@ -288,3 +288,30 @@ Khi An bấm **"Chuyển 50.000đ cho Bình"** (app React tự sinh 1 `Idempoten
 - **[AuthContext.tsx](../frontend/src/auth/AuthContext.tsx) & [client.ts](../frontend/src/api/client.ts):** Lưu JWT ngắn hạn trong `sessionStorage`, tự động gắn header `Authorization: Bearer <token>` qua Axios interceptor, tự xác thực lại phiên bằng `GET /api/v1/auth/me` khi reload trang, và dịch mã lỗi `errorCode` chuẩn RFC 9457 sang tiếng Việt thân thiện.
 - **Customer Portal (`/customer`):** [CustomerRegisterPage.tsx](../frontend/src/portals/customer/CustomerRegisterPage.tsx), [CustomerLoginPage.tsx](../frontend/src/portals/customer/CustomerLoginPage.tsx), và [CustomerPortalShell.tsx](../frontend/src/portals/customer/CustomerPortalShell.tsx) (xem & sửa hồ sơ thật lưu xuống MySQL).
 - **Backoffice Portal (`/admin`):** [AdminLoginPage.tsx](../frontend/src/portals/backoffice/AdminLoginPage.tsx) và [BackofficePortalShell.tsx](../frontend/src/portals/backoffice/BackofficePortalShell.tsx) (bảng danh sách khách hàng có tìm kiếm & phân trang).
+
+---
+
+### 6.3. Slice 2 – Sổ cái kép (`Ledger`), Tài khoản (`Account`), Nạp tiền mô phỏng & `Idempotency-Key`
+
+*(Từ Slice 2 trở đi, toàn bộ chú thích trong cả Java Backend và React Frontend đều viết bằng **tiếng Việt** để bạn mở thẳng file code lên đọc là hiểu ngay!)*
+
+#### A. Đủ 6 Module Release 1 hoạt động đúng sơ đồ 1 chiều (Spring Modulith xác nhận 0 vòng lặp)
+- **Module `ledger` (`com.bap.bank.ledger` — module lá):**
+  - [LedgerService.java](../backend/src/main/java/com/bap/bank/ledger/internal/application/LedgerService.java):
+    - `provisionCustomerAccount(...)`: tạo đồng thời 1 dòng `ledger_account` (`LIABILITY`, `CREDIT`) và 1 dòng `balance_projection = 0` khi khách mở tài khoản mới.
+    - `postDeposit(...)`: khóa bi quan `PESSIMISTIC_WRITE` lên đúng dòng `balance_projection` của tài khoản khách (không khóa `SIMULATED_CASH` để tránh kẹt xe), ghi 1 chứng từ `journal` (`DEPOSIT`) + 2 dòng `posting` cân bằng (`DEBIT SIMULATED_CASH` và `CREDIT CUST_ACC`), rồi cộng số dư vào `balance_projection` trong cùng 1 transaction.
+    - `reconcileAllBalances()`: đứng trong cùng 1 consistent snapshot, kiểm tra mọi chứng từ đều cân bằng Nợ = Có, không tài khoản khách nào thiếu projection, từng `balance_projection` khớp 100% với `SUM(CREDIT) - SUM(DEBIT)`, và tổng `SIMULATED_CASH` bằng tổng tiền toàn bộ khách hàng!
+- **Module `account` (`com.bap.bank.account`):**
+  - [AccountService.java](../backend/src/main/java/com/bap/bank/account/internal/application/AccountService.java):
+    - `openAccount(...)`: tạo `bank_account` (sinh số tài khoản `BAP...` duy nhất, có vòng lặp retry bên ngoài TX nếu hiếm gặp trùng số tài khoản) và gọi `LedgerFacade.provisionCustomerAccount(...)` trong cùng 1 transaction.
+    - `getMyAccount(...)`: lọc thẳng theo `(accountId, customerId)` → nếu người khác cố đoán ID sẽ nhận **`404 Not Found`** (chống lộ ID tồn tại).
+    - `updateAccountStatus(...)`: Admin khóa (`FROZEN`) hoặc mở khóa (`ACTIVE`) bắt buộc lấy khóa hàng `FOR UPDATE` trên `bank_account` rồi gọi `AuditFacade.recordInCurrentTransaction(...)` trong cùng TX.
+- **Module `transaction` (`com.bap.bank.transaction`):**
+  - [DepositAttemptService.java](../backend/src/main/java/com/bap/bank/transaction/internal/application/DepositAttemptService.java): Chạy **trong 1 `@Transactional` duy nhất** theo đúng thứ tự: (1) `INSERT` + `flush()` `idempotency_record` (`IN_PROGRESS`) → (2) Khóa `Account` (`FOR UPDATE`) kiểm tra `ACTIVE` → (3) Ghi `banking_transaction` → (4) Gọi `LedgerFacade.postDeposit(...)` → (5) Ghi `Audit` (`DEPOSIT_COMPLETED`) → (6) Chốt `idempotency_record` thành `COMPLETED` (`expires_at = completed_at + 24h`) rồi `COMMIT`!
+  - [DepositService.java](../backend/src/main/java/com/bap/bank/transaction/internal/application/DepositService.java): Nằm **ngoài `@Transactional`** — lo validate số tiền (`1.000 – 50.000.000 VND`), retry hữu hạn khi deadlock/lock timeout (tối đa 3 lần, deadline 2s), và bắt chính xác lỗi trùng khóa `uk_idempotency_scope_key` (MySQL error `1062`) để mở TX đọc mới so `request_hash` rồi replay lại đúng phản hồi `201` ban đầu (hoặc báo `409 Conflict` nếu khác payload/quá hạn 24h)!
+  - [AdminDepositController.java](../backend/src/main/java/com/bap/bank/transaction/internal/web/AdminDepositController.java): Dùng `AmountStringDeserializer` chặn cứng không cho truyền JSON number cho `amount`, bắt buộc truyền Decimal String.
+- **Bộ test thật trên MySQL 9.2.0 ([Slice2AccountLedgerDepositIT.java](../backend/src/test/java/com/bap/bank/Slice2AccountLedgerDepositIT.java)):** 6 kịch bản test HTTP thật (mở tài khoản + chống IDOR `404`, chặn `CUSTOMER` gọi API Admin `403`, nạp tiền + đối soát sổ cái 100%, bắn **2 luồng song song trùng `Idempotency-Key`** chỉ cộng tiền 1 lần, khóa tài khoản chặn nạp `422` & giải phóng key để sau mở khóa nạp lại được, và chặn số tiền thập phân/ngoài hạn mức).
+
+#### B. Frontend Slice 2 (2 Cổng giao diện sống)
+- **Customer Portal ([CustomerPortalShell.tsx](../frontend/src/portals/customer/CustomerPortalShell.tsx)):** Thêm tab **Tài khoản & Số dư** — bấm nút **"Mở tài khoản VND mới"** và xem thẻ tài khoản (số tài khoản `BAP...`, trạng thái `ACTIVE`/`FROZEN`, số dư VND định dạng trực tiếp từ Decimal String).
+- **Backoffice Portal ([BackofficePortalShell.tsx](../frontend/src/portals/backoffice/BackofficePortalShell.tsx)):** Thêm tab **Quản lý Tài khoản & Nạp tiền mô phỏng** — lọc theo trạng thái/số tài khoản, hộp thoại **Nạp tiền mô phỏng** (tự sinh UUIDv4 `Idempotency-Key` mới mỗi lần bấm xác nhận) và hộp thoại **Khóa / Mở khóa tài khoản** kèm lý do Audit bắt buộc.

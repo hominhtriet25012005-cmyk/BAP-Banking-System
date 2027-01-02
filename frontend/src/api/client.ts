@@ -74,6 +74,20 @@ export function extractApiErrorMessage(error: unknown): string {
         return 'Bạn không có quyền thực hiện thao tác này.';
       case 'UNAUTHORIZED':
         return 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+      case 'ACCOUNT_FROZEN':
+        return 'Tài khoản đang bị khóa (FROZEN), không thể thực hiện giao dịch.';
+      case 'LIMIT_EXCEEDED':
+        return 'Số tiền nằm ngoài hạn mức Release 1 (tối thiểu 1.000 VND, tối đa 50.000.000 VND).';
+      case 'INSUFFICIENT_FUNDS':
+        return 'Số dư tài khoản không đủ để thực hiện giao dịch.';
+      case 'IDEMPOTENCY_KEY_CONFLICT':
+        return 'Mã chống trùng (Idempotency-Key) bị dùng lại với nội dung giao dịch khác.';
+      case 'IDEMPOTENCY_KEY_EXPIRED':
+        return 'Mã chống trùng (Idempotency-Key) đã quá hạn 24 giờ. Vui lòng thao tác lại.';
+      case 'INVALID_ACCOUNT_STATUS_TRANSITION':
+        return 'Tài khoản đã ở đúng trạng thái này rồi.';
+      case 'TRANSACTION_STATUS_UNKNOWN':
+        return 'Chưa xác định được trạng thái giao dịch do lỗi tạm thời. Vui lòng kiểm tra lại số dư.';
       case 'VALIDATION_ERROR':
         if (data.errors && Object.keys(data.errors).length > 0) {
           return Object.values(data.errors).join(' · ');
@@ -191,5 +205,104 @@ export async function fetchAdminCustomersApi(
   const { data } = await apiClient.get<PageResponse<CustomerSummary>>('/api/v1/admin/customers', {
     params: { query: query.trim() || undefined, page, size },
   });
+  return data;
+}
+
+// Kiểu dữ liệu tài khoản ngân hàng (số dư `balance` luôn là Decimal String, không dùng number).
+export interface AccountSummary {
+  accountId: number;
+  customerId: number;
+  accountNumber: string;
+  currency: string;
+  status: 'ACTIVE' | 'FROZEN';
+  balance: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OpenAccountResponse {
+  accountId: number;
+  accountNumber: string;
+  currency: string;
+  status: 'ACTIVE' | 'FROZEN';
+  balance: string;
+  createdAt: string;
+}
+
+export interface DepositRequest {
+  targetAccountId: number;
+  amount: string; // Bắt buộc truyền chuỗi số nguyên VND (ví dụ "150000"), không truyền JSON number.
+  description?: string;
+}
+
+export interface DepositResponse {
+  transactionId: number;
+  referenceCode: string;
+  type: string;
+  targetAccountId: number;
+  amount: string;
+  currency: string;
+  targetBalanceAfter: string;
+  createdAt: string;
+}
+
+// Khách hàng tự mở tài khoản thanh toán VND mới (Backend tự tạo luôn sổ cái + balance_projection = 0).
+export async function openAccountApi(): Promise<OpenAccountResponse> {
+  const { data } = await apiClient.post<OpenAccountResponse>('/api/v1/accounts');
+  return data;
+}
+
+// Lấy danh sách tài khoản và số dư của chính khách hàng đang đăng nhập.
+export async function fetchMyAccountsApi(): Promise<AccountSummary[]> {
+  const { data } = await apiClient.get<AccountSummary[]>('/api/v1/accounts');
+  return data;
+}
+
+// Admin xem toàn bộ danh sách tài khoản khách hàng (có lọc theo trạng thái và số tài khoản).
+export async function fetchAdminAccountsApi(
+  status: string,
+  accountNumber: string,
+  page: number,
+  size: number
+): Promise<PageResponse<AccountSummary>> {
+  const { data } = await apiClient.get<PageResponse<AccountSummary>>('/api/v1/admin/accounts', {
+    params: {
+      status: status || undefined,
+      accountNumber: accountNumber.trim() || undefined,
+      page,
+      size,
+    },
+  });
+  return data;
+}
+
+// Admin khóa (FROZEN) hoặc mở khóa (ACTIVE) tài khoản kèm lý do bắt buộc để ghi Audit đồng bộ.
+export async function updateAdminAccountStatusApi(
+  accountId: number,
+  status: 'ACTIVE' | 'FROZEN',
+  reason: string
+): Promise<AccountSummary> {
+  const { data } = await apiClient.patch<AccountSummary>(
+    `/api/v1/admin/accounts/${accountId}/status`,
+    { status, reason }
+  );
+  return data;
+}
+
+// Admin thực hiện Nạp tiền mô phỏng qua sổ cái kép (DEBIT SIMULATED_CASH / CREDIT khách hàng).
+// Bắt buộc truyền header `Idempotency-Key` (UUIDv4 mới cho mỗi lần bấm xác nhận).
+export async function adminDepositApi(
+  payload: DepositRequest,
+  idempotencyKey: string
+): Promise<DepositResponse> {
+  const { data } = await apiClient.post<DepositResponse>(
+    '/api/v1/admin/transactions/deposits',
+    payload,
+    {
+      headers: {
+        'Idempotency-Key': idempotencyKey,
+      },
+    }
+  );
   return data;
 }
